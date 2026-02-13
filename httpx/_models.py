@@ -68,7 +68,16 @@ def _normalize_header_key(key: str | bytes, encoding: str | None = None) -> byte
     """
     Coerce str/bytes into a strictly byte-wise HTTP header key.
     """
-    return key if isinstance(key, bytes) else key.encode(encoding or "ascii")
+    if isinstance(key, bytes):
+        return key
+    try:
+        return key.encode(encoding or "ascii")
+    except UnicodeEncodeError as exc:
+        raise ValueError(
+            f"Header key {key!r} contains characters that cannot be encoded "
+            f"with {encoding or 'ascii'!r} encoding. "
+            f"Use `Headers(encoding='utf-8')` for non-ASCII headers."
+        ) from exc
 
 
 def _normalize_header_value(value: str | bytes, encoding: str | None = None) -> bytes:
@@ -79,7 +88,14 @@ def _normalize_header_value(value: str | bytes, encoding: str | None = None) -> 
         return value
     if not isinstance(value, str):
         raise TypeError(f"Header value must be str or bytes, not {type(value)}")
-    return value.encode(encoding or "ascii")
+    try:
+        return value.encode(encoding or "ascii")
+    except UnicodeEncodeError as exc:
+        raise ValueError(
+            f"Header value {value!r} contains characters that cannot be encoded "
+            f"with {encoding or 'ascii'!r} encoding. "
+            f"Use `Headers(encoding='utf-8')` for non-ASCII headers."
+        ) from exc
 
 
 def _parse_content_type_charset(content_type: str) -> str | None:
